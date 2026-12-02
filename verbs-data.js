@@ -921,7 +921,7 @@ const CHECKPOINTS_META = [
     subtitle: "Packs 1 – 2 (verbs 1 a 20)",
     maxVerbs: 20,
     requiredScore: 80,
-    badge: "🥉",
+    icon: "medal",
     name: "Explorador de verbs",
     description: "Repàs acumulat des de 'be' fins a 'deal'.",
     color: "from-amber-600 to-amber-700"
@@ -932,7 +932,7 @@ const CHECKPOINTS_META = [
     subtitle: "Packs 1 – 4 (verbs 1 a 40)",
     maxVerbs: 40,
     requiredScore: 80,
-    badge: "🥈",
+    icon: "award",
     name: "Guerrer gramatical",
     description: "Repàs acumulat des de 'be' fins a 'grow'.",
     color: "from-slate-400 to-slate-600"
@@ -943,7 +943,7 @@ const CHECKPOINTS_META = [
     subtitle: "Packs 1 – 6 (verbs 1 a 60)",
     maxVerbs: 60,
     requiredScore: 80,
-    badge: "🥇",
+    icon: "trophy",
     name: "Campió d'anglès",
     description: "Repàs acumulat des de 'be' fins a 'mean'. Superes la meitat!",
     color: "from-yellow-500 to-amber-600"
@@ -954,7 +954,7 @@ const CHECKPOINTS_META = [
     subtitle: "Packs 1 – 8 (verbs 1 a 80)",
     maxVerbs: 80,
     requiredScore: 80,
-    badge: "💎",
+    icon: "gem",
     name: "Mestre de la memòria",
     description: "Repàs acumulat des de 'be' fins a 'show'. Ja en domines 80!",
     color: "from-cyan-500 to-blue-600"
@@ -965,7 +965,7 @@ const CHECKPOINTS_META = [
     subtitle: "Packs 1 – 10 (verbs 1 a 100)",
     maxVerbs: 100,
     requiredScore: 80,
-    badge: "👑",
+    icon: "crown",
     name: "Gran mestre dels verbs",
     description: "Repàs acumulat fins a 100 verbs (des de 'be' fins a 'tear').",
     color: "from-purple-500 to-indigo-700"
@@ -976,7 +976,7 @@ const CHECKPOINTS_META = [
     subtitle: "Packs 1 – 11 (tots 108 verbs)",
     maxVerbs: 108,
     requiredScore: 85,
-    badge: "🏆",
+    icon: "sparkles",
     name: "Llegenda de 2n d'ESO",
     description: "El repte definitiu: domini total de tots els 108 verbs del curs!",
     color: "from-rose-500 to-amber-500"
@@ -989,7 +989,6 @@ const ALL_VERBS_GAMES_META = [
     id: "speedrun",
     title: "Contrarellotge (Speed Rush)",
     subtitle: "60 o 90 segons per fer el rècord màxim",
-    badge: "⚡",
     icon: "zap",
     color: "from-amber-500 to-red-500",
     description: "Posa a prova la teva velocitat de reacció! Com més ràpid responguis, més punts i ratxes acumules."
@@ -998,7 +997,6 @@ const ALL_VERBS_GAMES_META = [
     id: "survival",
     title: "Mode supervivència (3 vides)",
     subtitle: "Fins on arribaràs sense fallar 3 vegades?",
-    badge: "❤️",
     icon: "heart",
     color: "from-rose-500 to-pink-600",
     description: "Comença tranquil i la dificultat puja! Tens 3 comodins (50/50, saltar i 1a lletra)."
@@ -1007,7 +1005,6 @@ const ALL_VERBS_GAMES_META = [
     id: "impostor",
     title: "El detector d'intrusos",
     subtitle: "Troba la forma inventada o incorrecta",
-    badge: "🕵️",
     icon: "shield-alert",
     color: "from-violet-600 to-indigo-700",
     description: "A cada ronda apareixen 4 formes verbals: 3 són formes irregulars autèntiques i 1 és un intrús inventat (*buyed*, *catched*, *sleeped*...). Caça l'intrús ràpidament!"
@@ -1016,7 +1013,6 @@ const ALL_VERBS_GAMES_META = [
     id: "trio-match",
     title: "Trencaclosques de trios",
     subtitle: "Connecta les 3 formes (V1, V2 i V3) de cada verb",
-    badge: "🧩",
     icon: "puzzle",
     color: "from-emerald-500 to-teal-700",
     description: "12 targetes barrejades a la taula. Agrupa les 3 formes que formen un verb complet (infinitiu, past simple i past participle) per alliberar el tauler!"
@@ -1025,7 +1021,6 @@ const ALL_VERBS_GAMES_META = [
     id: "context",
     title: "Verbs en context",
     subtitle: "Aplica la forma correcta (V1, V2 o V3) segons la frase",
-    badge: "💬",
     icon: "message-square-quote",
     color: "from-blue-600 to-cyan-600",
     description: "10 frases d'anglès en context real de 2n d'ESO. Descobreix quina forma toca segons les pistes de temps (past simple, present perfect o infinitiu)."
@@ -1034,7 +1029,6 @@ const ALL_VERBS_GAMES_META = [
     id: "family-sorter",
     title: "Classificador de famílies",
     subtitle: "Agrupa els verbs segons els seus patrons fonètics",
-    badge: "🏷️",
     icon: "layers",
     color: "from-amber-500 to-orange-600",
     description: "10 rondes per identificar a quina família pertany cada verb: 3 formes idèntiques, patró i-a-u, terminació -ought/-aught, canvi de 'd' a 't' o patrons en -en."
@@ -1043,7 +1037,6 @@ const ALL_VERBS_GAMES_META = [
     id: "exam",
     title: "Simulacre d'examen de 2n d'ESO",
     subtitle: "Genera un examen aleatori i descarrega o imprimeix l'informe",
-    badge: "📝",
     icon: "file-text",
     color: "from-indigo-600 to-blue-700",
     description: "Com a classe: tria 10, 20 o 30 verbs, completa les caselles buides i obté la teva nota sobre 10."
@@ -1052,7 +1045,6 @@ const ALL_VERBS_GAMES_META = [
     id: "wheel",
     title: "La ruleta dels verbs",
     subtitle: "Pràctica individual o en grup",
-    badge: "🎡",
     icon: "disc",
     color: "from-purple-600 to-fuchsia-600",
     description: "Gira la ruleta, cau en un verb a l'atzar i resol el repte oral o escrit amb punts sorpresa."
@@ -1061,7 +1053,6 @@ const ALL_VERBS_GAMES_META = [
     id: "explorer",
     title: "Diccionari i cercador dels 108 verbs",
     subtitle: "Amb text a veu en anglès, regles i filtres per famílies",
-    badge: "📚",
     icon: "search",
     color: "from-teal-500 to-emerald-600",
     description: "Consulta les 3 formes, escolta com es pronuncien en anglès britànic i descobreix patrons comuns."

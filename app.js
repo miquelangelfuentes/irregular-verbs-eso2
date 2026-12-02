@@ -336,6 +336,44 @@ function navigateTo(viewId, params = {}) {
   if (window.lucide) window.lucide.createIcons();
 }
 
+// --- HELPERS D'ICONES LUCIDE ---
+function refreshLucideIcons() {
+  if (window.lucide) window.lucide.createIcons();
+}
+
+function renderLucideIcon(name, className = 'w-4 h-4') {
+  return `<i data-lucide="${name}" class="${className}" aria-hidden="true"></i>`;
+}
+
+function renderStarsHtml(count, sizeClass = 'w-4 h-4') {
+  let html = `<span class="inline-flex items-center gap-1" aria-label="${count} de 3 estrelles">`;
+  for (let i = 1; i <= 3; i++) {
+    html += i <= count
+      ? renderLucideIcon('star', `${sizeClass} text-amber-500 fill-current`)
+      : renderLucideIcon('star', `${sizeClass} text-slate-400 opacity-40`);
+  }
+  html += '</span>';
+  return html;
+}
+
+function renderStreakHtml(streak) {
+  return `${renderLucideIcon('flame', 'w-3.5 h-3.5 shrink-0')}<span>Ratxa: ${streak}</span>`;
+}
+
+function toggleSound() {
+  state.soundEnabled = !state.soundEnabled;
+  const btn = document.getElementById('header-sound-btn');
+  if (btn) {
+    btn.innerHTML = renderLucideIcon(state.soundEnabled ? 'volume-2' : 'volume-x', 'w-4 h-4');
+    refreshLucideIcons();
+  }
+  showNotification(
+    state.soundEnabled ? 'So activat' : 'So silenciat',
+    'info',
+    state.soundEnabled ? 'volume-2' : 'volume-x'
+  );
+}
+
 // --- ACTUALITZACIÓ DE CAPÇALERA I ESTADÍSTIQUES ---
 function updateGlobalStatsHeader() {
   const starCount = Object.values(state.userStats.packStars).reduce((a, b) => a + b, 0);
@@ -343,18 +381,19 @@ function updateGlobalStatsHeader() {
   
   const starEl = document.getElementById('header-stars');
   const badgeEl = document.getElementById('header-badges');
-  if (starEl) starEl.textContent = `${starCount} / 33 ⭐`;
-  if (badgeEl) badgeEl.textContent = `${badgeCount} / 6 🏅`;
+  if (starEl) starEl.textContent = `${starCount} / 33`;
+  if (badgeEl) badgeEl.textContent = `${badgeCount} / 6`;
 }
 
-function showNotification(msg, type = 'info') {
+function showNotification(msg, type = 'info', icon = null) {
   const container = document.getElementById('toast-container');
   if (!container) return;
   const toast = document.createElement('div');
   const bg = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-rose-600' : 'bg-slate-800';
   toast.className = `${bg} text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2 transform transition-all duration-300 translate-y-4 opacity-0`;
-  toast.innerHTML = `<span>${msg}</span>`;
+  toast.innerHTML = `${icon ? renderLucideIcon(icon, 'w-4 h-4 shrink-0') : ''}<span>${msg}</span>`;
   container.appendChild(toast);
+  if (icon) refreshLucideIcons();
   setTimeout(() => {
     toast.classList.remove('translate-y-4', 'opacity-0');
   }, 10);
@@ -396,11 +435,6 @@ function renderPacksList() {
     const firstVerb = verbsInPack[0]?.v1 || '';
     const lastVerb = verbsInPack[verbsInPack.length - 1]?.v1 || '';
 
-    let starsHtml = '';
-    for (let i = 1; i <= 3; i++) {
-      starsHtml += i <= stars ? '⭐' : '☆';
-    }
-
     const card = document.createElement('div');
     card.className = "bg-white rounded-2xl p-5 border-2 border-slate-200 hover:border-indigo-400 hover:shadow-xl transition-all cursor-pointer group flex flex-col justify-between";
     card.onclick = () => navigateTo('pack-detail', { packId: pack.id });
@@ -411,7 +445,7 @@ function renderPacksList() {
           <span class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700">
             Nivell ${pack.id} - ${pack.count} verbs
           </span>
-          <span class="text-sm tracking-widest text-amber-500 font-bold">${starsHtml}</span>
+          ${renderStarsHtml(stars, 'w-4 h-4')}
         </div>
         <h3 class="font-display font-bold text-lg text-slate-800 group-hover:text-indigo-600 transition-colors">
           ${pack.title}
@@ -424,12 +458,14 @@ function renderPacksList() {
       <div class="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between">
         <span class="text-xs font-semibold text-slate-400">2n d'ESO</span>
         <span class="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 group-hover:translate-x-1 transition-transform">
-          Jugar pack ➔
+          <span>Jugar pack</span>
+          ${renderLucideIcon('arrow-right', 'w-3.5 h-3.5')}
         </span>
       </div>
     `;
     grid.appendChild(card);
   });
+  refreshLucideIcons();
 }
 
 // ==========================================
@@ -505,8 +541,9 @@ function renderFlashcard(verbs) {
   
   const tipBox = document.getElementById('fc-back-tip');
   if (verb.tip) {
-    tipBox.textContent = `💡 ${verb.tip}`;
+    tipBox.innerHTML = `<span class="inline-flex items-center gap-1.5">${renderLucideIcon('lightbulb', 'w-3.5 h-3.5 shrink-0')}<span>${verb.tip}</span></span>`;
     tipBox.classList.remove('hidden');
+    refreshLucideIcons();
   } else {
     tipBox.classList.add('hidden');
   }
@@ -633,7 +670,7 @@ function renderQuizQuestion() {
 
   document.getElementById('quiz-progress').textContent = `Pregunta ${state.game.quizIndex + 1} de ${state.game.quizQuestions.length}`;
   document.getElementById('quiz-score-badge').textContent = `Encerts: ${state.game.quizScore}`;
-  document.getElementById('quiz-streak-badge').textContent = `Ratxa: ${state.game.quizStreak} 🔥`;
+  document.getElementById('quiz-streak-badge').innerHTML = renderStreakHtml(state.game.quizStreak);
   document.getElementById('quiz-question-title').innerHTML = q.questionText;
 
   const optionsContainer = document.getElementById('quiz-options-container');
@@ -642,13 +679,14 @@ function renderQuizQuestion() {
   q.options.forEach(opt => {
     const btn = document.createElement('button');
     btn.className = "w-full p-4 text-left font-semibold text-slate-800 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-300 border-2 border-slate-200 rounded-2xl transition-all flex items-center justify-between text-base active:scale-98";
-    btn.innerHTML = `<span>${opt}</span><span class="quiz-opt-icon text-slate-300">○</span>`;
+    btn.innerHTML = `<span>${opt}</span><span class="quiz-opt-icon text-slate-300">${renderLucideIcon('circle', 'w-4 h-4')}</span>`;
     btn.onclick = () => handleQuizAnswer(opt, btn, q);
     optionsContainer.appendChild(btn);
   });
 
   document.getElementById('quiz-feedback-box').classList.add('hidden');
   document.getElementById('quiz-btn-next').classList.add('hidden');
+  refreshLucideIcons();
 }
 
 function handleQuizAnswer(selectedOption, clickedBtn, q) {
@@ -663,11 +701,11 @@ function handleQuizAnswer(selectedOption, clickedBtn, q) {
     const text = btn.querySelector('span').textContent;
     if (text === q.correctAnswer) {
       btn.className = "w-full p-4 text-left font-bold text-emerald-900 bg-emerald-100 border-2 border-emerald-400 rounded-2xl flex items-center justify-between text-base";
-      btn.querySelector('.quiz-opt-icon').innerHTML = "✓";
+      btn.querySelector('.quiz-opt-icon').innerHTML = renderLucideIcon('check', 'w-5 h-5');
       btn.querySelector('.quiz-opt-icon').className = "quiz-opt-icon text-emerald-700 font-bold";
     } else if (btn === clickedBtn && !isCorrect) {
       btn.className = "w-full p-4 text-left font-bold text-rose-900 bg-rose-100 border-2 border-rose-400 rounded-2xl flex items-center justify-between text-base";
-      btn.querySelector('.quiz-opt-icon').innerHTML = "✕";
+      btn.querySelector('.quiz-opt-icon').innerHTML = renderLucideIcon('x', 'w-5 h-5');
       btn.querySelector('.quiz-opt-icon').className = "quiz-opt-icon text-rose-700 font-bold";
     }
   });
@@ -680,17 +718,18 @@ function handleQuizAnswer(selectedOption, clickedBtn, q) {
     state.game.quizStreak++;
     playSuccessSound();
     feedbackBox.className = "p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold flex items-center justify-between";
-    feedbackBox.innerHTML = `<span>🎉 Correcte! ${q.verb.v1} ➔ ${q.verb.v2} ➔ ${q.verb.v3} (${q.verb.cat})</span>`;
+    feedbackBox.innerHTML = `<span class="inline-flex items-center gap-2">${renderLucideIcon('party-popper', 'w-4 h-4 shrink-0')}<span>Correcte! ${q.verb.v1} → ${q.verb.v2} → ${q.verb.v3} (${q.verb.cat})</span></span>`;
     speakEnglish(q.verb.v1);
   } else {
     state.game.quizStreak = 0;
     playErrorSound();
     feedbackBox.className = "p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm font-semibold flex items-center justify-between";
-    feedbackBox.innerHTML = `<span>⚠️ Errada! La resposta correcta és: <strong>${q.correctAnswer}</strong></span>`;
+    feedbackBox.innerHTML = `<span class="inline-flex items-center gap-2">${renderLucideIcon('alert-triangle', 'w-4 h-4 shrink-0')}<span>Errada! La resposta correcta és: <strong>${q.correctAnswer}</strong></span></span>`;
   }
 
   feedbackBox.classList.remove('hidden');
   nextBtn.classList.remove('hidden');
+  refreshLucideIcons();
 }
 
 function nextQuizQuestion() {
@@ -716,12 +755,8 @@ function finishQuiz() {
 
   document.getElementById('quiz-final-score').textContent = `${score} / ${total}`;
   document.getElementById('quiz-final-pct').textContent = `${pct}% d'encert`;
-  
-  let starsDisplay = '';
-  for (let i = 1; i <= 3; i++) {
-    starsDisplay += i <= stars ? '⭐' : '☆';
-  }
-  document.getElementById('quiz-final-stars').textContent = starsDisplay;
+  document.getElementById('quiz-final-stars').innerHTML = renderStarsHtml(stars, 'w-6 h-6');
+  refreshLucideIcons();
 
   if (pct >= 80) {
     triggerConfetti();
@@ -788,7 +823,7 @@ function checkTypeAnswer() {
     state.game.typeScore++;
     playSuccessSound();
     feedback.className = "p-3 rounded-xl bg-emerald-100 text-emerald-800 font-bold text-center text-sm";
-    feedback.textContent = `Molt bé! ${verb.v1} ➔ ${verb.v2} ➔ ${verb.v3}`;
+    feedback.textContent = `Molt bé! ${verb.v1} → ${verb.v2} → ${verb.v3}`;
     speakEnglish(`${verb.v1}, ${verb.v2}, ${verb.v3}`);
   } else {
     playErrorSound();
@@ -864,7 +899,7 @@ function renderMemoryGrid() {
     cardEl.innerHTML = `
       <div class="memory-card-inner w-full h-full">
         <div class="memory-front bg-indigo-600 text-white font-bold text-xl border-2 border-indigo-700 shadow-md flex items-center justify-center">
-          <span class="text-2xl opacity-80">❓</span>
+          ${renderLucideIcon('help-circle', 'w-7 h-7 opacity-80')}
         </div>
         <div class="memory-back bg-white border-2 border-indigo-200 text-slate-800 p-2 shadow-lg flex flex-col items-center justify-center text-center">
           <span class="font-display font-bold text-sm sm:text-base text-indigo-700 leading-tight">${card.text}</span>
@@ -874,6 +909,7 @@ function renderMemoryGrid() {
     `;
     grid.appendChild(cardEl);
   });
+  refreshLucideIcons();
 }
 
 function handleMemoryCardClick(index, cardEl) {
@@ -1056,9 +1092,11 @@ function renderCheckpointsList() {
     card.innerHTML = `
       <div>
         <div class="flex items-center justify-between mb-3">
-          <span class="text-3xl">${cp.badge}</span>
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br ${cp.color} text-white flex items-center justify-center shadow-sm">
+            ${renderLucideIcon(cp.icon || 'award', 'w-6 h-6')}
+          </div>
           ${hasBadge 
-            ? `<span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 flex items-center gap-1">🏅 Desbloquejat</span>` 
+            ? `<span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 inline-flex items-center gap-1">${renderLucideIcon('award', 'w-3.5 h-3.5')}<span>Desbloquejat</span></span>` 
             : `<span class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-500">${cp.requiredScore}% mínim</span>`
           }
         </div>
@@ -1081,6 +1119,7 @@ function renderCheckpointsList() {
     `;
     grid.appendChild(card);
   });
+  refreshLucideIcons();
 }
 
 function isCheckpointUnlocked(cpId) {
@@ -1196,7 +1235,11 @@ function finishCheckpoint() {
     playFanfareSound();
   }
 
-  document.getElementById('cp-result-icon').textContent = passed ? cp.badge : '⏳';
+  const cpIconEl = document.getElementById('cp-result-icon');
+  if (cpIconEl) {
+    cpIconEl.innerHTML = renderLucideIcon(passed ? (cp.icon || 'trophy') : 'hourglass', 'w-8 h-8');
+    refreshLucideIcons();
+  }
   document.getElementById('cp-result-title').textContent = passed ? `Felicitats! Has superat el ${cp.title}!` : `Gairebé ho tens! Has obtingut un ${pct}%`;
   document.getElementById('cp-result-desc').textContent = passed 
     ? `Has aconseguit la insígnia "${cp.name}". Has demostrat un domini sòlid dels verbs acumulats!`
@@ -1341,7 +1384,8 @@ function handleSpeedAnswer(selected) {
   }
 
   document.getElementById('speed-score').textContent = `${state.game.speedScore}`;
-  document.getElementById('speed-streak').textContent = `Ratxa: ${state.game.speedStreak} 🔥`;
+  document.getElementById('speed-streak').innerHTML = renderStreakHtml(state.game.speedStreak);
+  refreshLucideIcons();
   nextSpeedQuestion();
 }
 
@@ -1373,7 +1417,17 @@ function startSurvival() {
 }
 
 function updateSurvivalUI() {
-  document.getElementById('surv-lives-display').textContent = '❤️'.repeat(state.game.survLives) + '🖤'.repeat(3 - state.game.survLives);
+  const livesEl = document.getElementById('surv-lives-display');
+  if (livesEl) {
+    let html = '';
+    for (let i = 1; i <= 3; i++) {
+      html += i <= state.game.survLives
+        ? renderLucideIcon('heart', 'w-5 h-5 text-rose-500 fill-current')
+        : renderLucideIcon('heart', 'w-5 h-5 text-slate-400 opacity-40');
+    }
+    livesEl.innerHTML = html;
+    refreshLucideIcons();
+  }
   document.getElementById('surv-score-display').textContent = `Encerts: ${state.game.survScore}`;
   
   // Botons comodins
@@ -1554,13 +1608,14 @@ function evaluateExam() {
     inV3.disabled = true;
 
     if (v2Ok && v3Ok) {
-      statusCell.innerHTML = `<span class="text-xs font-bold text-emerald-600">✓✓ 2/2</span>`;
+      statusCell.innerHTML = `<span class="text-xs font-bold text-emerald-600 inline-flex items-center gap-1">${renderLucideIcon('check', 'w-3.5 h-3.5')}<span>2/2</span></span>`;
     } else if (v2Ok || v3Ok) {
-      statusCell.innerHTML = `<span class="text-xs font-bold text-amber-600">✓ 1/2</span>`;
+      statusCell.innerHTML = `<span class="text-xs font-bold text-amber-600 inline-flex items-center gap-1">${renderLucideIcon('check', 'w-3.5 h-3.5')}<span>1/2</span></span>`;
     } else {
-      statusCell.innerHTML = `<span class="text-xs font-bold text-rose-600">✕ 0/2</span>`;
+      statusCell.innerHTML = `<span class="text-xs font-bold text-rose-600 inline-flex items-center gap-1">${renderLucideIcon('x', 'w-3.5 h-3.5')}<span>0/2</span></span>`;
     }
   });
+  refreshLucideIcons();
 
   const grade = ((totalPoints / maxPoints) * 10).toFixed(1);
   state.game.examGrade = grade;
@@ -1678,10 +1733,10 @@ function updatePrintCertificate(name, group) {
         <td class="py-1 px-2 text-center font-bold text-slate-500">${i + 1}</td>
         <td class="py-1 px-2 font-bold text-slate-900">${v.v1}</td>
         <td class="py-1 px-2 ${v2Ok ? 'text-emerald-700 font-semibold' : 'text-rose-700'}">
-          ${valV2} ${v2Ok ? '✓' : `<span class="text-[10px] text-slate-500 font-normal">(${v.v2})</span>`}
+          <span class="inline-flex items-center gap-1">${valV2} ${v2Ok ? renderLucideIcon('check', 'w-3 h-3') : `<span class="text-[10px] text-slate-500 font-normal">(${v.v2})</span>`}</span>
         </td>
         <td class="py-1 px-2 ${v3Ok ? 'text-emerald-700 font-semibold' : 'text-rose-700'}">
-          ${valV3} ${v3Ok ? '✓' : `<span class="text-[10px] text-slate-500 font-normal">(${v.v3})</span>`}
+          <span class="inline-flex items-center gap-1">${valV3} ${v3Ok ? renderLucideIcon('check', 'w-3 h-3') : `<span class="text-[10px] text-slate-500 font-normal">(${v.v3})</span>`}</span>
         </td>
         <td class="py-1 px-2 text-slate-600">${v.cat}</td>
         <td class="py-1 px-2 text-center font-bold ${v2Ok && v3Ok ? 'text-emerald-600' : (v2Ok || v3Ok ? 'text-amber-600' : 'text-rose-600')}">
@@ -1690,6 +1745,7 @@ function updatePrintCertificate(name, group) {
       `;
       tableBody.appendChild(tr);
     });
+    refreshLucideIcons();
   }
 }
 
@@ -1893,13 +1949,14 @@ function revealWheelChallenge() {
 
   // Reptes orals o d'escriptura
   const challenges = [
-    `🎯 Repte oral: fes una frase en <strong>past simple (V2)</strong> utilitzant "<em>${v.v2}</em>"!`,
-    `⚡ Repte ràpid: pronuncia en veu alta les 3 formes (<strong>${v.v1} - ${v.v2} - ${v.v3}</strong>) sense equivocar-te!`,
-    `✍️ Repte d'escriptura: escriu el past participle (V3) de "<em>${v.v1}</em>" a la teva llibreta!`,
-    `🗣️ Repte de traducció: com es diu "ahir vaig ${v.cat.split(',')[0]}" en anglès?`
+    `<span class="inline-flex items-start gap-2">${renderLucideIcon('target', 'w-4 h-4 text-indigo-600 shrink-0 mt-0.5')}<span>Repte oral: fes una frase en <strong>past simple (V2)</strong> utilitzant "<em>${v.v2}</em>"!</span></span>`,
+    `<span class="inline-flex items-start gap-2">${renderLucideIcon('zap', 'w-4 h-4 text-amber-600 shrink-0 mt-0.5')}<span>Repte ràpid: pronuncia en veu alta les 3 formes (<strong>${v.v1} - ${v.v2} - ${v.v3}</strong>) sense equivocar-te!</span></span>`,
+    `<span class="inline-flex items-start gap-2">${renderLucideIcon('pen-line', 'w-4 h-4 text-indigo-600 shrink-0 mt-0.5')}<span>Repte d'escriptura: escriu el past participle (V3) de "<em>${v.v1}</em>" a la teva llibreta!</span></span>`,
+    `<span class="inline-flex items-start gap-2">${renderLucideIcon('message-circle', 'w-4 h-4 text-indigo-600 shrink-0 mt-0.5')}<span>Repte de traducció: com es diu "ahir vaig ${v.cat.split(',')[0]}" en anglès?</span></span>`
   ];
   const randChallenge = challenges[Math.floor(Math.random() * challenges.length)];
   document.getElementById('wheel-res-challenge').innerHTML = randChallenge;
+  refreshLucideIcons();
 }
 
 // ==========================================
@@ -1956,7 +2013,7 @@ function renderImpostorRound() {
   state.game.impostorAnswered = false;
 
   document.getElementById('impostor-round-display').textContent = `${state.game.impostorRoundIndex + 1} / 10`;
-  document.getElementById('impostor-streak-display').textContent = `Ratxa: ${state.game.impostorStreak} 🔥`;
+  document.getElementById('impostor-streak-display').innerHTML = renderStreakHtml(state.game.impostorStreak);
   document.getElementById('impostor-score-display').textContent = `${state.game.impostorScore}`;
 
   const feedbackBox = document.getElementById('impostor-feedback-box');
@@ -1989,6 +2046,7 @@ function renderImpostorRound() {
     `;
     grid.appendChild(btn);
   });
+  refreshLucideIcons();
 }
 
 function checkImpostorAnswer(selectedIdx) {
@@ -2012,7 +2070,7 @@ function checkImpostorAnswer(selectedIdx) {
     buttons[selectedIdx].className = "impostor-opt-btn bg-emerald-50 p-4 sm:p-5 rounded-2xl border-2 border-emerald-500 text-emerald-900 font-display font-bold text-lg text-center flex items-center justify-between shadow-sm";
     buttons[selectedIdx].innerHTML = `
       <span class="flex items-center gap-2">
-        <span class="w-7 h-7 rounded-lg bg-emerald-200 text-emerald-800 text-xs flex items-center justify-center font-mono font-bold">✓</span>
+        <span class="w-7 h-7 rounded-lg bg-emerald-200 text-emerald-800 text-xs flex items-center justify-center font-mono font-bold">${renderLucideIcon('check', 'w-4 h-4')}</span>
         <span class="text-base sm:text-lg line-through decoration-rose-500 decoration-2">${selectedOpt.text}</span>
       </span>
       <span class="text-xs font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">+${roundPoints} pts</span>
@@ -2021,7 +2079,8 @@ function checkImpostorAnswer(selectedIdx) {
     feedbackBox.className = "p-4 rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-950 text-sm space-y-1.5";
     feedbackBox.innerHTML = `
       <div class="font-bold flex items-center gap-2 text-emerald-800">
-        <span>🎉 Ben detectat! "${selectedOpt.text}" és un intrús inventat.</span>
+        ${renderLucideIcon('party-popper', 'w-4 h-4 shrink-0')}
+        <span>Ben detectat! "${selectedOpt.text}" és un intrús inventat.</span>
       </div>
       <p class="text-xs leading-relaxed text-emerald-900">
         <strong>Forma autèntica:</strong> la forma correcta és <em>${current.impostor.correct}</em> (${current.impostor.cat}).
@@ -2035,7 +2094,7 @@ function checkImpostorAnswer(selectedIdx) {
     buttons[selectedIdx].className = "impostor-opt-btn bg-rose-50 p-4 sm:p-5 rounded-2xl border-2 border-rose-400 text-rose-900 font-display font-bold text-lg text-center flex items-center justify-between shadow-sm";
     buttons[selectedIdx].innerHTML = `
       <span class="flex items-center gap-2">
-        <span class="w-7 h-7 rounded-lg bg-rose-200 text-rose-800 text-xs flex items-center justify-center font-mono font-bold">✗</span>
+        <span class="w-7 h-7 rounded-lg bg-rose-200 text-rose-800 text-xs flex items-center justify-center font-mono font-bold">${renderLucideIcon('x', 'w-4 h-4')}</span>
         <span class="text-base sm:text-lg">${selectedOpt.text}</span>
       </span>
       <span class="text-xs font-semibold text-rose-600">Forma vàlida</span>
@@ -2046,7 +2105,7 @@ function checkImpostorAnswer(selectedIdx) {
         buttons[idx].className = "impostor-opt-btn bg-amber-50 p-4 sm:p-5 rounded-2xl border-2 border-amber-400 text-amber-950 font-display font-bold text-lg text-center flex items-center justify-between shadow-sm";
         buttons[idx].innerHTML = `
           <span class="flex items-center gap-2">
-            <span class="w-7 h-7 rounded-lg bg-amber-200 text-amber-800 text-xs flex items-center justify-center font-mono font-bold">🕵️</span>
+            <span class="w-7 h-7 rounded-lg bg-amber-200 text-amber-800 text-xs flex items-center justify-center font-mono font-bold">${renderLucideIcon('shield-alert', 'w-4 h-4')}</span>
             <span class="text-base sm:text-lg line-through decoration-rose-500 decoration-2">${opt.text}</span>
           </span>
           <span class="text-xs font-bold text-amber-700">Era aquí</span>
@@ -2057,7 +2116,8 @@ function checkImpostorAnswer(selectedIdx) {
     feedbackBox.className = "p-4 rounded-2xl border border-rose-200 bg-rose-50 text-rose-950 text-sm space-y-1.5";
     feedbackBox.innerHTML = `
       <div class="font-bold flex items-center gap-2 text-rose-800">
-        <span>❌ "${selectedOpt.text}" sí que existeix i és correcta!</span>
+        ${renderLucideIcon('x-circle', 'w-4 h-4 shrink-0')}
+        <span>"${selectedOpt.text}" sí que existeix i és correcta!</span>
       </div>
       <p class="text-xs leading-relaxed text-rose-900">
         <strong>L'intrús era:</strong> la forma inventada era <em>"${current.impostor.fake}"</em>. La forma correcta és <em>${current.impostor.correct}</em> (${current.impostor.cat}).
@@ -2071,11 +2131,12 @@ function checkImpostorAnswer(selectedIdx) {
     b.classList.remove('cursor-pointer', 'hover:border-indigo-400', 'hover:bg-indigo-50/40');
   });
 
-  document.getElementById('impostor-streak-display').textContent = `Ratxa: ${state.game.impostorStreak} 🔥`;
+  document.getElementById('impostor-streak-display').innerHTML = renderStreakHtml(state.game.impostorStreak);
   document.getElementById('impostor-score-display').textContent = `${state.game.impostorScore}`;
 
   const nextBtn = document.getElementById('impostor-next-btn');
   nextBtn.classList.remove('hidden');
+  refreshLucideIcons();
 }
 
 function nextImpostorRound() {
@@ -2182,7 +2243,7 @@ function renderTrioCardsGrid() {
       btn.innerHTML = `
         <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-600">${card.label}</span>
         <span class="font-display font-extrabold text-base sm:text-lg text-emerald-900 mt-0.5">${card.text}</span>
-        <span class="text-[11px] text-emerald-700 mt-1 font-semibold">✓ Completat</span>
+        <span class="text-[11px] text-emerald-700 mt-1 font-semibold inline-flex items-center gap-1">${renderLucideIcon('check', 'w-3 h-3')}<span>Completat</span></span>
       `;
     } else {
       const isSelected = state.game.trioSelected.includes(idx);
@@ -2201,6 +2262,7 @@ function renderTrioCardsGrid() {
 
     grid.appendChild(btn);
   });
+  refreshLucideIcons();
 }
 
 function handleTrioCardClick(idx) {
@@ -2255,7 +2317,8 @@ function checkTrioSelection() {
     updateTrioStatsUI();
     renderTrioCardsGrid();
 
-    helper.innerHTML = `<span class="text-emerald-700 font-bold">🎉 Trio completat! ${c1.text} - ${c2.text} - ${c3.text} (${c1.cat})</span>`;
+    helper.innerHTML = `<span class="text-emerald-700 font-bold inline-flex items-center justify-center gap-1.5">${renderLucideIcon('party-popper', 'w-4 h-4 shrink-0')}<span>Trio completat! ${c1.text} - ${c2.text} - ${c3.text} (${c1.cat})</span></span>`;
+    refreshLucideIcons();
 
     if (state.game.trioMatchedCount >= 4) {
       setTimeout(() => finishTrioMatchGame(), 600);
@@ -2270,7 +2333,8 @@ function checkTrioSelection() {
       }
     });
 
-    helper.innerHTML = `<span class="text-rose-600 font-bold">❌ Aquestes 3 formes no són del mateix verb. Torna-ho a provar!</span>`;
+    helper.innerHTML = `<span class="text-rose-600 font-bold inline-flex items-center justify-center gap-1.5">${renderLucideIcon('x-circle', 'w-4 h-4 shrink-0')}<span>Aquestes 3 formes no són del mateix verb. Torna-ho a provar!</span></span>`;
+    refreshLucideIcons();
 
     setTimeout(() => {
       state.game.trioSelected = [];
@@ -2330,7 +2394,7 @@ function renderContextRound() {
   state.game.contextAnswered = false;
 
   document.getElementById('context-round-display').textContent = `${state.game.contextRoundIndex + 1} / 10`;
-  document.getElementById('context-streak-display').textContent = `Ratxa: ${state.game.contextStreak} 🔥`;
+  document.getElementById('context-streak-display').innerHTML = renderStreakHtml(state.game.contextStreak);
   document.getElementById('context-score-display').textContent = `${state.game.contextScore}`;
 
   document.getElementById('context-verb-tag').textContent = `Verb base: ${current.verb}`;
@@ -2376,6 +2440,7 @@ function renderContextRound() {
     `;
     grid.appendChild(btn);
   });
+  refreshLucideIcons();
 }
 
 function checkContextAnswer(chosenOpt, current) {
@@ -2408,7 +2473,7 @@ function checkContextAnswer(chosenOpt, current) {
         btn.className = "context-opt-btn bg-emerald-50 p-4 sm:p-5 rounded-2xl border-2 border-emerald-500 text-emerald-900 font-display font-bold text-base sm:text-lg text-center flex items-center justify-between shadow-sm";
         btn.innerHTML = `
           <span class="flex items-center gap-2">
-            <span class="w-7 h-7 rounded-lg bg-emerald-200 text-emerald-800 text-xs flex items-center justify-center font-mono font-bold">✓</span>
+            <span class="w-7 h-7 rounded-lg bg-emerald-200 text-emerald-800 text-xs flex items-center justify-center font-mono font-bold">${renderLucideIcon('check', 'w-4 h-4')}</span>
             <span class="text-base sm:text-lg">${chosenOpt}</span>
           </span>
           <span class="text-xs font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">+${roundPoints} pts</span>
@@ -2419,7 +2484,8 @@ function checkContextAnswer(chosenOpt, current) {
     feedbackBox.className = "p-4 rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-950 text-sm space-y-1.5";
     feedbackBox.innerHTML = `
       <div class="font-bold flex items-center gap-2 text-emerald-800">
-        <span>🎉 Molt bé! La forma correcta és "${current.correct}".</span>
+        ${renderLucideIcon('party-popper', 'w-4 h-4 shrink-0')}
+        <span>Molt bé! La forma correcta és "${current.correct}".</span>
       </div>
       <p class="text-xs leading-relaxed text-emerald-900">
         <strong>Pista de temps:</strong> ${current.explanation}
@@ -2434,7 +2500,7 @@ function checkContextAnswer(chosenOpt, current) {
         btn.className = "context-opt-btn bg-rose-50 p-4 sm:p-5 rounded-2xl border-2 border-rose-400 text-rose-900 font-display font-bold text-base sm:text-lg text-center flex items-center justify-between shadow-sm";
         btn.innerHTML = `
           <span class="flex items-center gap-2">
-            <span class="w-7 h-7 rounded-lg bg-rose-200 text-rose-800 text-xs flex items-center justify-center font-mono font-bold">✗</span>
+            <span class="w-7 h-7 rounded-lg bg-rose-200 text-rose-800 text-xs flex items-center justify-center font-mono font-bold">${renderLucideIcon('x', 'w-4 h-4')}</span>
             <span class="text-base sm:text-lg">${chosenOpt}</span>
           </span>
           <span class="text-xs font-semibold text-rose-600">Incorrecte</span>
@@ -2443,7 +2509,7 @@ function checkContextAnswer(chosenOpt, current) {
         btn.className = "context-opt-btn bg-amber-50 p-4 sm:p-5 rounded-2xl border-2 border-amber-400 text-amber-950 font-display font-bold text-base sm:text-lg text-center flex items-center justify-between shadow-sm";
         btn.innerHTML = `
           <span class="flex items-center gap-2">
-            <span class="w-7 h-7 rounded-lg bg-amber-200 text-amber-800 text-xs flex items-center justify-center font-mono font-bold">✓</span>
+            <span class="w-7 h-7 rounded-lg bg-amber-200 text-amber-800 text-xs flex items-center justify-center font-mono font-bold">${renderLucideIcon('check', 'w-4 h-4')}</span>
             <span class="text-base sm:text-lg">${current.correct}</span>
           </span>
           <span class="text-xs font-bold text-amber-700">Forma correcta</span>
@@ -2454,7 +2520,8 @@ function checkContextAnswer(chosenOpt, current) {
     feedbackBox.className = "p-4 rounded-2xl border border-rose-200 bg-rose-50 text-rose-950 text-sm space-y-1.5";
     feedbackBox.innerHTML = `
       <div class="font-bold flex items-center gap-2 text-rose-800">
-        <span>❌ Calia utilitzar "${current.correct}".</span>
+        ${renderLucideIcon('x-circle', 'w-4 h-4 shrink-0')}
+        <span>Calia utilitzar "${current.correct}".</span>
       </div>
       <p class="text-xs leading-relaxed text-rose-900">
         <strong>Pista de temps:</strong> ${current.explanation}
@@ -2467,11 +2534,12 @@ function checkContextAnswer(chosenOpt, current) {
     b.classList.remove('cursor-pointer', 'hover:border-indigo-400', 'hover:bg-indigo-50/40');
   });
 
-  document.getElementById('context-streak-display').textContent = `Ratxa: ${state.game.contextStreak} 🔥`;
+  document.getElementById('context-streak-display').innerHTML = renderStreakHtml(state.game.contextStreak);
   document.getElementById('context-score-display').textContent = `${state.game.contextScore}`;
 
   const nextBtn = document.getElementById('context-next-btn');
   nextBtn.classList.remove('hidden');
+  refreshLucideIcons();
 }
 
 function nextContextRound() {
@@ -2549,7 +2617,7 @@ function renderFamilySorterRound() {
   state.game.familySorterAnswered = false;
 
   document.getElementById('family-sorter-round-display').textContent = `${state.game.familySorterRoundIndex + 1} / 10`;
-  document.getElementById('family-sorter-streak-display').textContent = `Ratxa: ${state.game.familySorterStreak} 🔥`;
+  document.getElementById('family-sorter-streak-display').innerHTML = renderStreakHtml(state.game.familySorterStreak);
   document.getElementById('family-sorter-score-display').textContent = `${state.game.familySorterScore}`;
 
   const v = current.verb;
@@ -2588,6 +2656,7 @@ function renderFamilySorterRound() {
     `;
     grid.appendChild(btn);
   });
+  refreshLucideIcons();
 }
 
 function checkFamilySorterAnswer(selectedKey) {
@@ -2620,7 +2689,7 @@ function checkFamilySorterAnswer(selectedKey) {
         btn.className = "family-opt-btn bg-emerald-50 p-4 rounded-2xl border-2 border-emerald-500 text-emerald-950 font-display text-left flex flex-col justify-between shadow-sm";
         btn.innerHTML = `
           <div class="flex items-center justify-between">
-            <span class="font-bold text-sm sm:text-base text-emerald-900">✓ ${opt.meta.name}</span>
+            <span class="font-bold text-sm sm:text-base text-emerald-900 inline-flex items-center gap-1.5">${renderLucideIcon('check', 'w-4 h-4 shrink-0')}<span>${opt.meta.name}</span></span>
             <span class="text-xs font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">+${roundPoints} pts</span>
           </div>
           <span class="text-xs text-emerald-700 mt-1 italic">Exemple: ${opt.meta.example}</span>
@@ -2631,7 +2700,8 @@ function checkFamilySorterAnswer(selectedKey) {
     feedbackBox.className = "p-4 rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-950 text-sm space-y-1.5";
     feedbackBox.innerHTML = `
       <div class="font-bold flex items-center gap-2 text-emerald-800">
-        <span>🎉 Exacte! "${v.v1}" pertany a la família "${correctMeta.name}".</span>
+        ${renderLucideIcon('party-popper', 'w-4 h-4 shrink-0')}
+        <span>Exacte! "${v.v1}" pertany a la família "${correctMeta.name}".</span>
       </div>
       <p class="text-xs leading-relaxed text-emerald-900">
         <strong>Patró:</strong> ${correctMeta.explanation}
@@ -2647,7 +2717,7 @@ function checkFamilySorterAnswer(selectedKey) {
         btn.className = "family-opt-btn bg-rose-50 p-4 rounded-2xl border-2 border-rose-400 text-rose-950 font-display text-left flex flex-col justify-between shadow-sm";
         btn.innerHTML = `
           <div class="flex items-center justify-between">
-            <span class="font-bold text-sm sm:text-base text-rose-900">✗ ${opt.meta.name}</span>
+            <span class="font-bold text-sm sm:text-base text-rose-900 inline-flex items-center gap-1.5">${renderLucideIcon('x', 'w-4 h-4 shrink-0')}<span>${opt.meta.name}</span></span>
             <span class="text-xs font-semibold text-rose-600">Incorrecte</span>
           </div>
           <span class="text-xs text-rose-700 mt-1 italic">Exemple: ${opt.meta.example}</span>
@@ -2656,7 +2726,7 @@ function checkFamilySorterAnswer(selectedKey) {
         btn.className = "family-opt-btn bg-amber-50 p-4 rounded-2xl border-2 border-amber-400 text-amber-950 font-display text-left flex flex-col justify-between shadow-sm";
         btn.innerHTML = `
           <div class="flex items-center justify-between">
-            <span class="font-bold text-sm sm:text-base text-amber-900">✓ ${opt.meta.name}</span>
+            <span class="font-bold text-sm sm:text-base text-amber-900 inline-flex items-center gap-1.5">${renderLucideIcon('check', 'w-4 h-4 shrink-0')}<span>${opt.meta.name}</span></span>
             <span class="text-xs font-bold text-amber-700">Família correcta</span>
           </div>
           <span class="text-xs text-amber-700 mt-1 italic">Exemple: ${opt.meta.example}</span>
@@ -2667,7 +2737,8 @@ function checkFamilySorterAnswer(selectedKey) {
     feedbackBox.className = "p-4 rounded-2xl border border-rose-200 bg-rose-50 text-rose-950 text-sm space-y-1.5";
     feedbackBox.innerHTML = `
       <div class="font-bold flex items-center gap-2 text-rose-800">
-        <span>❌ "${v.v1}" pertany a la família "${correctMeta.name}".</span>
+        ${renderLucideIcon('x-circle', 'w-4 h-4 shrink-0')}
+        <span>"${v.v1}" pertany a la família "${correctMeta.name}".</span>
       </div>
       <p class="text-xs leading-relaxed text-rose-900">
         <strong>Patró:</strong> ${correctMeta.explanation}
@@ -2680,11 +2751,12 @@ function checkFamilySorterAnswer(selectedKey) {
     b.classList.remove('cursor-pointer', 'hover:border-amber-500', 'hover:bg-amber-50/40');
   });
 
-  document.getElementById('family-sorter-streak-display').textContent = `Ratxa: ${state.game.familySorterStreak} 🔥`;
+  document.getElementById('family-sorter-streak-display').innerHTML = renderStreakHtml(state.game.familySorterStreak);
   document.getElementById('family-sorter-score-display').textContent = `${state.game.familySorterScore}`;
 
   const nextBtn = document.getElementById('family-sorter-next-btn');
   nextBtn.classList.remove('hidden');
+  refreshLucideIcons();
 }
 
 function nextFamilySorterRound() {
@@ -2781,8 +2853,8 @@ function filterExplorer(filterType) {
       <td class="p-3 text-center text-xs font-bold text-slate-400">${v.id}</td>
       <td class="p-3">
         <div class="flex items-center gap-2">
-          <button onclick="speakEnglish('${v.v1}')" class="text-indigo-600 hover:text-indigo-800 p-1 rounded hover:bg-indigo-100" title="Escoltar">
-            🔊
+          <button onclick="speakEnglish('${v.v1}')" class="text-indigo-600 hover:text-indigo-800 p-1.5 rounded hover:bg-indigo-100 inline-flex items-center justify-center" title="Escoltar" aria-label="Escoltar ${v.v1}">
+            ${renderLucideIcon('volume-2', 'w-4 h-4')}
           </button>
           <div>
             <span class="font-display font-bold text-slate-900">${v.v1}</span>
@@ -2805,6 +2877,7 @@ function filterExplorer(filterType) {
     `;
     tbody.appendChild(tr);
   });
+  refreshLucideIcons();
 }
 
 // --- UTILITAT: BARREJA D'ARRAYS (Fisher-Yates) ---

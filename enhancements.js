@@ -102,7 +102,12 @@
     const result = originalFinishQuiz.apply(this, args);
     const stars = recalculatePackMastery(state.activePackId);
     const starsEl = document.getElementById('quiz-final-stars');
-    if (starsEl) starsEl.textContent = `${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}`;
+    if (starsEl) {
+      starsEl.innerHTML = typeof renderStarsHtml === 'function'
+        ? renderStarsHtml(stars, 'w-6 h-6')
+        : `${stars} / 3 estrelles`;
+      if (window.lucide) window.lucide.createIcons();
+    }
     const pctEl = document.getElementById('quiz-final-pct');
     if (pctEl && Number(state.userStats.packTypeScores[state.activePackId] || 0) < 80) {
       pctEl.textContent = `${pct}% d'encert - completa també «Escriu les formes» per dominar el pack`;
