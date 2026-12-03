@@ -22,7 +22,7 @@ Cada pack inclou diferents formes de recuperació i reconeixement:
 - **Memory** per relacionar formes del mateix verb.
 - **Lletres desordenades** per treballar l'ortografia.
 
-El domini d'un pack no depèn només del reconeixement. Per obtenir dues estrelles cal arribar com a mínim al **80% tant al quiz com a l'activitat escrita**. Les tres estrelles exigeixen com a mínim un **90% en totes dues evidències**.
+Cada pack té fins a tres estrelles: **1** amb un mínim del 60% en qualsevol de les dues proves; **2** amb un mínim del 80% en cadascuna (pack dominat); **3** amb un mínim del 90% en cadascuna. Es conserva el millor resultat complet de cada prova per separat. Els altres jocs són de pràctica i no atribueixen estrelles. El màxim global és de 33 estrelles. En carregar el progrés, les estrelles es recalculen a partir de les puntuacions desades; les antigues estrelles sense evidències de puntuació no es mantenen. Les medalles i els rècords no es modifiquen.
 
 ## Packs
 

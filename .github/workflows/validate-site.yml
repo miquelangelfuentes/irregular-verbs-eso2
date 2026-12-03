@@ -8,6 +8,8 @@ on:
       - '*.html'
       - '*.css'
       - 'tools/audit-contrast.mjs'
+      - 'tools/test-pack-mastery.cjs'
+      - 'tools/test-pack-mastery-browser.mjs'
       - '.github/workflows/validate-site.yml'
   workflow_dispatch:
 
@@ -29,10 +31,13 @@ jobs:
           node --check accessibility.js
           node --check tools/audit-contrast.mjs
 
+      - name: Test pack mastery and persistence
+        run: node tools/test-pack-mastery.cjs
+
       - name: Check required interface hooks
         run: |
           grep -q 'id="view-review-errors"' index.html
-          grep -q 'enhancements.js?v=4.0' index.html
+          grep -q 'enhancements.js?v=4.1' index.html
           grep -q 'accessibility.js?v=4.0' index.html
           grep -q "navigateTo('packs-list')" index.html
           grep -q "navigateTo('checkpoints-list')" index.html
@@ -54,6 +59,9 @@ jobs:
           python3 -m http.server 4173 > /tmp/verb-quest-http.log 2>&1 &
           echo $! > /tmp/verb-quest-http.pid
           sleep 2
+
+      - name: Test actual pack games in Chromium
+        run: node tools/test-pack-mastery-browser.mjs
 
       - name: Audit light and dark contrast
         run: node tools/audit-contrast.mjs

@@ -348,6 +348,10 @@
           </button>
           <h2 id="pack-detail-title" class="font-display font-extrabold text-2xl sm:text-3xl text-slate-900">Pack 1: be – break</h2>
           <p id="pack-detail-subtitle" class="text-sm text-slate-600">Verbs 1 - 10 (10 verbs)</p>
+          <div class="mt-2 flex flex-wrap items-center gap-2" role="status" aria-live="polite">
+            <span id="pack-detail-mastery"></span>
+            <span id="pack-detail-best" class="text-xs text-slate-600"></span>
+          </div>
         </div>
       </div>
 
@@ -521,11 +525,15 @@
               <p id="quiz-final-pct" class="font-display font-extrabold text-2xl text-emerald-600 mt-0.5">80%</p>
             </div>
             <div>
-              <span class="text-xs text-slate-400 font-bold uppercase">Estrelles</span>
+              <span class="text-xs text-slate-400 font-bold uppercase">Estrelles del pack</span>
               <div id="quiz-final-stars" class="mt-1 flex items-center justify-center"></div>
             </div>
           </div>
 
+          <div role="status" aria-live="polite" class="space-y-2 text-sm text-slate-600">
+            <p id="quiz-final-best"></p>
+            <p id="quiz-mastery-note" class="font-semibold"></p>
+          </div>
           <div class="flex items-center justify-center gap-3">
             <button onclick="setPackGameMode('quiz')" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm transition-all">
               Tornar a jugar
@@ -584,10 +592,19 @@
             <i data-lucide="pen-line" class="w-8 h-8" aria-hidden="true"></i>
           </div>
           <h3 class="font-display font-extrabold text-2xl text-slate-900">Molt bona pràctica d'escriptura!</h3>
-          <p class="text-sm text-slate-600">Has encertat <strong id="type-final-score" class="text-indigo-600">10 / 10</strong> verbs.</p>
+          <p class="text-sm text-slate-600">Has encertat <strong id="type-final-score" class="text-indigo-600">10 / 10</strong> verbs. <strong id="type-final-pct"></strong></p>
+          <div role="status" aria-live="polite" class="space-y-2 text-sm text-slate-600">
+            <p class="font-semibold">Estrelles del pack</p>
+            <div id="type-final-stars" class="flex justify-center"></div>
+            <p id="type-final-best"></p>
+            <p id="type-mastery-note" class="font-semibold"></p>
+          </div>
+          <div class="flex flex-wrap justify-center gap-3">
           <button onclick="setPackGameMode('type')" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm transition-all">
             Repetir pràctica
           </button>
+          <button onclick="setPackGameMode('quiz')" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm border border-slate-200">Jugar al quiz</button>
+          </div>
         </div>
 
       </div>
@@ -1664,8 +1681,8 @@
 
   <!-- SCRIPTS DE L'APLICACIÓ -->
   <script src="verbs-data.js?v=4.0"></script>
-  <script src="app.js?v=4.1"></script>
-  <script src="enhancements.js?v=4.0"></script>
+  <script src="app.js?v=4.2"></script>
+  <script src="enhancements.js?v=4.1"></script>
   <script src="accessibility.js?v=4.0"></script>
   <script>
     // Inicialitza icones Lucide

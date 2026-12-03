@@ -9,7 +9,10 @@ const state = {
   activeGameId: 'flashcards',
   soundEnabled: true,
   userStats: {
-    packStars: {},          // { packId: stars 0-3 }
+    packStars: {},
+    packQuizScores: {},
+    packTypeScores: {},
+    errorsByVerb: {},
     checkpointBadges: {},   // { cpId: boolean }
     speedrunHighScore: 0,
     survivalHighScore: 0,
@@ -31,10 +34,13 @@ const state = {
     quizScore: 0,
     quizStreak: 0,
     quizAnswered: false,
+    quizFinished: false,
     // Escriu la forma
     typeItems: [],
     typeIndex: 0,
     typeScore: 0,
+    typeAnswered: false,
+    typeFinished: false,
     // Memory
     memoryCards: [],
     memoryFlippedCards: [],
@@ -107,11 +113,13 @@ function loadUserStats() {
     const saved = localStorage.getItem('verbquest_2eso_data');
     if (saved) {
       const parsed = JSON.parse(saved);
-      state.userStats = Object.assign(state.userStats, parsed);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) state.userStats = Object.assign(state.userStats, parsed);
     }
   } catch (e) {
     console.warn("No s'ha pogut carregar l'estat de localStorage", e);
   }
+  reconcilePackMastery();
+  saveUserStats();
 }
 
 function saveUserStats() {
@@ -121,12 +129,95 @@ function saveUserStats() {
     console.warn("No s'ha pogut desar l'estat a localStorage", e);
   }
   updateGlobalStatsHeader();
+  renderPackMasterySummary();
+}
+
+function validPackId(id) {
+  return Number.isInteger(Number(id)) && Number(id) >= 1 && Number(id) <= 11;
+}
+
+function normalizePackScores(scores) {
+  const clean = {};
+  if (!scores || typeof scores !== 'object' || Array.isArray(scores)) return clean;
+  for (const [id, value] of Object.entries(scores)) {
+    if (validPackId(id) && typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 100) clean[Number(id)] = value;
+  }
+  return clean;
+}
+
+function calculatePackStars(quiz = 0, written = 0) {
+  if (quiz >= 90 && written >= 90) return 3;
+  if (quiz >= 80 && written >= 80) return 2;
+  if (quiz >= 60 || written >= 60) return 1;
+  return 0;
+}
+
+function reconcilePackMastery() {
+  const stats = state.userStats;
+  stats.packQuizScores = normalizePackScores(stats.packQuizScores);
+  stats.packTypeScores = normalizePackScores(stats.packTypeScores);
+  stats.packStars = {};
+  for (let id = 1; id <= 11; id++) {
+    const stars = calculatePackStars(stats.packQuizScores[id], stats.packTypeScores[id]);
+    if (stars) stats.packStars[id] = stars;
+  }
+}
+
+function recordPackResult(packId, mode, score, total) {
+  if (!validPackId(packId) || !['quiz', 'type'].includes(mode) ||
+      total !== (Number(packId) === 11 ? 8 : 10) ||
+      !Number.isInteger(score) || score < 0 || score > total) return null;
+  const stats = state.userStats;
+  const key = mode === 'quiz' ? 'packQuizScores' : 'packTypeScores';
+  stats[key][packId] = Math.max(stats[key][packId] ?? 0, Math.round(score * 100 / total));
+  reconcilePackMastery();
+  saveUserStats();
+  return stats.packStars[packId] || 0;
+}
+
+function packBestText(id) {
+  const display = value => value === undefined ? 'Pendent' : value + '%';
+  return 'Millor resultat del quiz: ' + display(state.userStats.packQuizScores[id]) +
+    ' · Millor resultat escrit: ' + display(state.userStats.packTypeScores[id]);
+}
+
+function packMasteryMessage(id) {
+  const stars = state.userStats.packStars[id] || 0;
+  if (stars === 3) return 'Pack dominat: 3 de 3 estrelles.';
+  if (stars === 2) return 'Pack dominat: 2 de 3 estrelles. Arriba al 90% en totes dues activitats per obtenir la tercera.';
+  if (stars === 1) return 'Has aconseguit 1 estrella. Arriba al 80% en totes dues activitats per dominar el pack.';
+  return 'Arriba al 60% en qualsevol de les dues activitats per obtenir la primera estrella.';
+}
+
+function renderPackMasterySummary() {
+  const id = state.activePackId;
+  const target = document.getElementById('pack-detail-mastery');
+  if (target) {
+    target.innerHTML = renderStarsHtml(state.userStats.packStars[id] || 0, 'w-5 h-5');
+    refreshLucideIcons();
+  }
+  const scores = document.getElementById('pack-detail-best');
+  if (scores) scores.textContent = packBestText(id);
+}
+
+function renderPackResult(mode) {
+  const id = state.activePackId;
+  const starsEl = document.getElementById(mode + '-final-stars');
+  if (starsEl) starsEl.innerHTML = renderStarsHtml(state.userStats.packStars[id] || 0, 'w-6 h-6');
+  const best = document.getElementById(mode + '-final-best');
+  if (best) best.textContent = packBestText(id);
+  const note = document.getElementById(mode + '-mastery-note');
+  if (note) note.textContent = packMasteryMessage(id);
+  refreshLucideIcons();
 }
 
 function resetAllData() {
   if (confirm("Segur que vols reiniciar tot el progrés (estrelles, medalles i rècords)?")) {
     state.userStats = {
       packStars: {},
+      packQuizScores: {},
+      packTypeScores: {},
+      errorsByVerb: {},
       checkpointBadges: {},
       speedrunHighScore: 0,
       survivalHighScore: 0,
@@ -300,7 +391,7 @@ function navigateTo(viewId, params = {}) {
   } else if (viewId === 'packs-list') {
     renderPacksList();
   } else if (viewId === 'pack-detail') {
-    if (params.packId) state.activePackId = parseInt(params.packId, 10);
+    if (validPackId(params.packId)) state.activePackId = Number(params.packId);
     renderPackDetail();
   } else if (viewId === 'checkpoints-list') {
     renderCheckpointsList();
@@ -453,6 +544,7 @@ function renderPacksList() {
         <p class="text-xs text-slate-500 mt-1">
           D'ordre alfabètic: <strong>${firstVerb}</strong> a <strong>${lastVerb}</strong>
         </p>
+        <p class="text-xs text-slate-600 mt-2">${packBestText(pack.id)}</p>
       </div>
 
       <div class="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between">
@@ -479,6 +571,7 @@ function renderPackDetail() {
   document.getElementById('pack-detail-subtitle').textContent = `Verbs ${pack.range} (${pack.count} verbs irregulars)`;
   
   // Tab selector per canviar entre els 5 jocs del pack
+  renderPackMasterySummary();
   setPackGameMode(state.activeGameId || 'flashcards');
 }
 
@@ -592,6 +685,7 @@ function initQuiz(verbs) {
   state.game.quizScore = 0;
   state.game.quizStreak = 0;
   state.game.quizAnswered = false;
+  state.game.quizFinished = false;
   renderQuizQuestion();
 }
 
@@ -733,31 +827,22 @@ function handleQuizAnswer(selectedOption, clickedBtn, q) {
 }
 
 function nextQuizQuestion() {
+  if (!state.game.quizAnswered || state.game.quizFinished) return;
   state.game.quizIndex++;
   renderQuizQuestion();
 }
 
 function finishQuiz() {
-  const total = state.game.quizQuestions.length;
-  const score = state.game.quizScore;
-  const pct = Math.round((score / total) * 100);
-
-  let stars = 1;
-  if (pct >= 90) stars = 3;
-  else if (pct >= 70) stars = 2;
-
-  // Guarda les estrelles si és millor puntuació
-  const currentStars = state.userStats.packStars[state.activePackId] || 0;
-  if (stars > currentStars) {
-    state.userStats.packStars[state.activePackId] = stars;
-    saveUserStats();
-  }
-
-  document.getElementById('quiz-final-score').textContent = `${score} / ${total}`;
-  document.getElementById('quiz-final-pct').textContent = `${pct}% d'encert`;
-  document.getElementById('quiz-final-stars').innerHTML = renderStarsHtml(stars, 'w-6 h-6');
-  refreshLucideIcons();
-
+  const game = state.game;
+  const total = game.quizQuestions.length;
+  if (game.quizFinished || !total || game.quizIndex !== total || !game.quizAnswered) return;
+  const score = game.quizScore;
+  if (recordPackResult(state.activePackId, 'quiz', score, total) === null) return;
+  game.quizFinished = true;
+  const pct = Math.round(score * 100 / total);
+  document.getElementById('quiz-final-score').textContent = score + ' / ' + total;
+  document.getElementById('quiz-final-pct').textContent = pct + "% d'encert";
+  renderPackResult('quiz');
   if (pct >= 80) {
     triggerConfetti();
     playFanfareSound();
@@ -769,6 +854,8 @@ function initTypeGame(verbs) {
   state.game.typeItems = shuffleArray([...verbs]);
   state.game.typeIndex = 0;
   state.game.typeScore = 0;
+  state.game.typeAnswered = false;
+  state.game.typeFinished = false;
   renderTypeItem();
 }
 
@@ -778,16 +865,24 @@ function renderTypeItem() {
   const resultsContainer = document.getElementById('type-results-area');
 
   if (!verb) {
+    const game = state.game;
+    const total = game.typeItems.length;
+    if (game.typeFinished || !total || game.typeIndex !== total || !game.typeAnswered) return;
+    if (recordPackResult(state.activePackId, 'type', game.typeScore, total) === null) return;
+    game.typeFinished = true;
     container.classList.add('hidden');
     resultsContainer.classList.remove('hidden');
-    document.getElementById('type-final-score').textContent = `${state.game.typeScore} / ${state.game.typeItems.length}`;
-    if (state.game.typeScore >= state.game.typeItems.length * 0.8) triggerConfetti();
+    document.getElementById('type-final-score').textContent = game.typeScore + ' / ' + total;
+    document.getElementById('type-final-pct').textContent = Math.round(game.typeScore * 100 / total) + "% d'encert";
+    renderPackResult('type');
+    if (game.typeScore >= total * 0.8) triggerConfetti();
     return;
   }
 
   container.classList.remove('hidden');
   resultsContainer.classList.add('hidden');
 
+  state.game.typeAnswered = false;
   document.getElementById('type-counter').textContent = `Verb ${state.game.typeIndex + 1} de ${state.game.typeItems.length}`;
   document.getElementById('type-v1-label').textContent = verb.v1;
   document.getElementById('type-cat-label').textContent = verb.cat;
@@ -796,6 +891,8 @@ function renderTypeItem() {
   const inV3 = document.getElementById('type-input-v3');
   inV2.value = '';
   inV3.value = '';
+  inV2.disabled = false;
+  inV3.disabled = false;
   inV2.className = 'w-full px-4 py-3 border-2 border-slate-200 rounded-xl font-bold text-slate-800 text-center text-lg focus:outline-none focus:border-indigo-500';
   inV3.className = 'w-full px-4 py-3 border-2 border-slate-200 rounded-xl font-bold text-slate-800 text-center text-lg focus:outline-none focus:border-indigo-500';
 
@@ -807,9 +904,13 @@ function renderTypeItem() {
 
 function checkTypeAnswer() {
   const verb = state.game.typeItems[state.game.typeIndex];
+  if (!verb || state.game.typeAnswered || state.game.typeFinished) return;
+  state.game.typeAnswered = true;
   const inV2 = document.getElementById('type-input-v2');
   const inV3 = document.getElementById('type-input-v3');
 
+  inV2.disabled = true;
+  inV3.disabled = true;
   const v2Ok = checkVerbMatch(inV2.value, verb.v2, verb.accept_v2);
   const v3Ok = checkVerbMatch(inV3.value, verb.v3, verb.accept_v3);
 
@@ -836,6 +937,7 @@ function checkTypeAnswer() {
 }
 
 function nextTypeItem() {
+  if (!state.game.typeAnswered || state.game.typeFinished) return;
   state.game.typeIndex++;
   renderTypeItem();
 }
